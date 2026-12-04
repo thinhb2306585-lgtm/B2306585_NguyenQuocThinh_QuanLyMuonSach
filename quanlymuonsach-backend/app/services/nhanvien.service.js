@@ -1,4 +1,9 @@
 const { ObjectId } = require("mongodb");
+const {
+  hashPassword,
+  verifyPassword,
+  isBcryptHash,
+} = require("../utils/password.util");
 
 class NhanVienService {
   constructor(client) {
@@ -66,6 +71,7 @@ class NhanVienService {
     if (!nv.Password) {
       nv.Password = "123456";
     }
+    nv.Password = await hashPassword(nv.Password);
 
     const insertResult = await this.NhanVien.insertOne(nv);
     const created = await this.NhanVien.findOne({
@@ -94,9 +100,40 @@ class NhanVienService {
   async login(msnv, password) {
     const doc = await this.NhanVien.findOne({
       $or: [{ MSNV: msnv }, { SoDienThoai: msnv }],
-      Password: password,
     });
+    if (!doc) return null;
+
+    const ok = await verifyPassword(password, doc.Password);
+    if (!ok) return null;
+
+    // Tự động nâng cấp mật khẩu cũ chưa hash sang bcrypt
+    if (!isBcryptHash(doc.Password) && typeof this.NhanVien.updateOne === "function") {
+      const hashed = await hashPassword(password);
+      await this.NhanVien.updateOne({ _id: doc._id }, { $set: { Password: hashed } });
+    }
     return this.sanitize(doc);
+  }
+
+  async findByCodeAndPhone(msnv, soDienThoai) {
+    return this.NhanVien.findOne({
+      MSNV: String(msnv || "").trim(),
+      SoDienThoai: String(soDienThoai || "").trim(),
+    });
+  }
+
+  async resetPassword(msnv, newPassword) {
+    const existing = await this.NhanVien.findOne({
+      MSNV: String(msnv || "").trim(),
+    });
+    if (!existing) return null;
+
+    const hashed = await hashPassword(newPassword);
+    const result = await this.NhanVien.findOneAndUpdate(
+      { _id: existing._id },
+      { $set: { Password: hashed } },
+      { returnDocument: "after" }
+    );
+    return this.sanitize(result.value || result);
   }
 
   async update(id, payload) {
@@ -105,6 +142,10 @@ class NhanVienService {
 
     const update = this.extractData(payload);
     delete update.MSNV; // Không cho đổi khóa chính MSNV
+
+    if (update.Password) {
+      update.Password = await hashPassword(update.Password);
+    }
 
     if (update.SoDienThoai && update.SoDienThoai !== existing.SoDienThoai) {
       const phoneExists = await this.NhanVien.findOne({

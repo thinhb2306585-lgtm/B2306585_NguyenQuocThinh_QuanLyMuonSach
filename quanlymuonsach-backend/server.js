@@ -2,6 +2,7 @@ const app = require("./app");
 const config = require("./app/config");
 const MongoDB = require("./app/utils/mongodb.util");
 const { ensureSampleData } = require("./app/utils/seed.util");
+const { migratePlaintextPasswords } = require("./app/utils/password.util");
 
 async function startServer() {
   try {
@@ -9,6 +10,7 @@ async function startServer() {
     console.log("Connected to QuanLyMuonSach database!");
 
     await ensureSampleData(client);
+    await migratePlaintextPasswords(client);
 
     const PORT = config.app.port;
     app.listen(PORT, () => {

@@ -5,6 +5,8 @@ const { requireStaff, requireAdmin } = require("../middlewares/auth.middleware")
 const router = express.Router();
 
 router.route("/login").post(nhanvien.login);
+router.route("/forgot-password").post(nhanvien.forgotPassword);
+router.route("/reset-password").post(nhanvien.resetPassword);
 
 router
   .route("/")

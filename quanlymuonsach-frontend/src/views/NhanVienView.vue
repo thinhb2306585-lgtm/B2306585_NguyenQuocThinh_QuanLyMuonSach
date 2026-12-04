@@ -97,7 +97,7 @@
               v-model="form.MSNV"
               type="text"
               class="form-control"
-              placeholder="Tự động sinh (Ví dụ: NV003)"
+              placeholder="Để trống để tự động sinh"
               :disabled="isEditing"
             />
           </div>
@@ -134,7 +134,7 @@
                 type="text"
                 class="form-control"
                 required
-                placeholder="Ví dụ: Thủ thư"
+                placeholder="Nhập chức vụ"
               />
             </div>
           </div>
@@ -159,7 +159,7 @@
               required
               pattern="(09|03|07|08|05)[0-9]{8}"
               title="Số điện thoại gồm 10 chữ số"
-              placeholder="Ví dụ: 0962788899"
+              placeholder="Nhập số điện thoại"
             />
           </div>
 

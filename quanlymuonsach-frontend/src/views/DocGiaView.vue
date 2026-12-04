@@ -104,7 +104,7 @@
               v-model="form.MaDocGia"
               type="text"
               class="form-control"
-              placeholder="Tự động sinh (Ví dụ: DG004)"
+              placeholder="Để trống để tự động sinh"
               :disabled="isEditing"
             />
           </div>
@@ -118,7 +118,7 @@
                 type="text"
                 class="form-control"
                 required
-                placeholder="Ví dụ: Nguyễn Văn"
+                placeholder="Nhập họ lót"
               />
             </div>
             <div class="form-group col-md-5">
@@ -128,7 +128,7 @@
                 type="text"
                 class="form-control"
                 required
-                placeholder="Ví dụ: An"
+                placeholder="Nhập tên"
               />
             </div>
           </div>
@@ -173,18 +173,18 @@
                 required
                 pattern="(09|03|07|08|05)[0-9]{8}"
                 title="Số điện thoại gồm 10 chữ số (09, 03, 07, 08, 05)"
-                placeholder="Ví dụ: 0901234567"
+                placeholder="Nhập số điện thoại"
               />
             </div>
             <div class="form-group col-md-6">
               <label>
-                Mật khẩu {{ isEditing ? "(Trống = giữ nguyên)" : "(Mặc định: 123456)" }}
+                Mật khẩu {{ isEditing ? "(Trống = giữ nguyên)" : "" }}
               </label>
               <input
                 v-model="form.Password"
                 type="password"
                 class="form-control"
-                :placeholder="isEditing ? 'Giữ nguyên mật khẩu' : 'Mặc định 123456'"
+                :placeholder="isEditing ? 'Giữ nguyên mật khẩu cũ' : 'Nhập mật khẩu'"
               />
             </div>
           </div>

@@ -1,6 +1,8 @@
 const NhanVienService = require("../services/nhanvien.service");
 const MongoDB = require("../utils/mongodb.util");
 const ApiError = require("../api-error");
+const { signToken } = require("../utils/jwt.util");
+const { createOtp, verifyAndConsumeOtp } = require("../utils/otp.util");
 
 exports.create = async (req, res, next) => {
   if (!req.body?.HoTenNV) {
@@ -30,12 +32,91 @@ exports.login = async (req, res, next) => {
         new ApiError(401, "Mã số nhân viên hoặc mật khẩu không chính xác")
       );
     }
+    const { token, expiresAt } = signToken({
+      role: "nhanvien",
+      id: nv.MSNV,
+      chucVu: nv.ChucVu || "",
+    });
     return res.send({
       role: "nhanvien",
       user: nv,
+      token,
+      expiresAt,
     });
   } catch (error) {
     return next(new ApiError(500, "Lỗi khi đăng nhập nhân viên"));
+  }
+};
+
+exports.forgotPassword = async (req, res, next) => {
+  const msnv = req.body?.msnv?.trim();
+  const soDienThoai = req.body?.soDienThoai?.trim();
+  if (!msnv || !soDienThoai) {
+    return next(
+      new ApiError(
+        400,
+        "Vui lòng nhập đầy đủ Mã số nhân viên (MSNV) và Số điện thoại đã đăng ký!"
+      )
+    );
+  }
+  try {
+    const service = new NhanVienService(MongoDB.client);
+    const nv = await service.findByCodeAndPhone(msnv, soDienThoai);
+    if (!nv) {
+      return next(
+        new ApiError(
+          404,
+          "Không tìm thấy tài khoản Nhân viên khớp với MSNV và Số điện thoại này!"
+        )
+      );
+    }
+    const { otp, expiresAt, ttlMinutes } = createOtp("nhanvien", nv.MSNV);
+    console.log("============================================================");
+    console.log(
+      `[OTP QUÊN MẬT KHẨU - NHÂN VIÊN] Tài khoản: ${nv.MSNV} | SĐT: ${nv.SoDienThoai}`
+    );
+    console.log(
+      `>>> MÃ XÁC NHẬN OTP: ${otp} (Hiệu lực ${ttlMinutes} phút, dùng 1 lần) <<<`
+    );
+    console.log("============================================================");
+    return res.send({
+      message: `Mã xác nhận OTP đã được gửi về Terminal hệ thống (hiệu lực ${ttlMinutes} phút).`,
+      msnv: nv.MSNV,
+      expiresAt,
+      ttlMinutes,
+    });
+  } catch (error) {
+    return next(new ApiError(500, "Lỗi khi tạo mã xác nhận đặt lại mật khẩu!"));
+  }
+};
+
+exports.resetPassword = async (req, res, next) => {
+  const msnv = req.body?.msnv?.trim();
+  const otp = req.body?.otp?.trim();
+  const newPassword = req.body?.newPassword;
+
+  if (!msnv || !otp || !newPassword) {
+    return next(
+      new ApiError(400, "Vui lòng nhập đầy đủ MSNV, Mã OTP và Mật khẩu mới!")
+    );
+  }
+  if (String(newPassword).length < 3) {
+    return next(new ApiError(400, "Mật khẩu mới phải có ít nhất 3 ký tự!"));
+  }
+
+  try {
+    verifyAndConsumeOtp("nhanvien", msnv, otp);
+    const service = new NhanVienService(MongoDB.client);
+    const updated = await service.resetPassword(msnv, newPassword);
+    if (!updated) {
+      return next(new ApiError(404, "Không tìm thấy tài khoản nhân viên!"));
+    }
+    return res.send({
+      message:
+        "Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới ngay bây giờ.",
+    });
+  } catch (error) {
+    return next(new ApiError(400, error.message));
   }
 };
 

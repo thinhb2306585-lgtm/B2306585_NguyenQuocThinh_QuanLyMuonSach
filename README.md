@@ -1,8 +1,12 @@
 # Hệ thống Quản lý Mượn Sách (CT449 - Phát triển Ứng dụng Web)
 
 Website quản lý mượn trả sách thư viện được xây dựng theo kiến trúc **MEVN Stack**:
-- **Backend**: Node.js, Express 5, MongoDB 7 (`quanlymuonsach-backend`)
+- **Backend**: Node.js, Express 5, MongoDB 7, `bcryptjs` (mã hóa mật khẩu một chiều), `jsonwebtoken` (JWT Token có thời hạn) (`quanlymuonsach-backend`)
 - **Frontend**: Vue 3, Vue Router 4, Axios, Bootstrap 4, Font Awesome, Vite (`quanlymuonsach-frontend`)
+
+## Tính năng nổi bật
+- **Xác thực & Bảo mật**: Mã hóa mật khẩu một chiều bằng `bcryptjs`, xác thực phiên bằng **JWT Token có thời hạn** (tự động hết phiên và yêu cầu đăng nhập lại), phân quyền 4 cấp (**Khách vãng lai**, **Độc giả**, **Thủ thư**, **Quản trị viên**), **Quên mật khẩu 2 bước bằng mã OTP 6 số** (hiệu lực 5 phút, dùng 1 lần).
+- **Quản lý thư viện đầy đủ 5 bảng**: `NHAXUATBAN`, `SACH` (hỗ trợ tải ảnh bìa từ máy tính), `DOCGIA`, `NhanVien`, `THEODOIMUONSACH` (tự đồng bộ tồn kho `SoQuyen`, cảnh báo quá hạn trả).
 
 ## Cấu trúc thư mục
 

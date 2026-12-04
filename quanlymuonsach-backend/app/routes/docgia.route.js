@@ -8,6 +8,8 @@ const {
 const router = express.Router();
 
 router.route("/login").post(docgia.login);
+router.route("/forgot-password").post(docgia.forgotPassword);
+router.route("/reset-password").post(docgia.resetPassword);
 
 // POST /api/docgia cho phép cả khách tự đăng ký tài khoản Độc giả và Nhân viên thêm độc giả
 router

@@ -67,6 +67,14 @@ export default {
         }
       }
     },
+    onSessionExpired() {
+      if (this.$route.name !== "login") {
+        this.$router.push({
+          name: "login",
+          query: { reason: "session_expired" },
+        });
+      }
+    },
   },
   watch: {
     $route() {
@@ -77,6 +85,10 @@ export default {
   },
   mounted() {
     this.checkBackend();
+    window.addEventListener("session-expired", this.onSessionExpired);
+  },
+  beforeUnmount() {
+    window.removeEventListener("session-expired", this.onSessionExpired);
   },
 };
 </script>

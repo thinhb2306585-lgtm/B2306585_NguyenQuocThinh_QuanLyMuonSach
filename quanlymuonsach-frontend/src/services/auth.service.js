@@ -1,13 +1,44 @@
 const AUTH_KEY = "qlms_auth_user";
 
+function decodeJwtExp(token) {
+  try {
+    if (!token || typeof token !== "string") return null;
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const payload = JSON.parse(
+      atob(parts[1].replace(/-/g, "+").replace(/_/g, "/"))
+    );
+    return typeof payload.exp === "number" ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
 export default {
+  isTokenExpired(auth) {
+    if (!auth) return false;
+    const expMs = auth.expiresAt || decodeJwtExp(auth.token);
+    if (!expMs) return false;
+    return Date.now() >= expMs;
+  },
   getAuth() {
     try {
       const raw = localStorage.getItem(AUTH_KEY);
-      return raw ? JSON.parse(raw) : null;
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (this.isTokenExpired(parsed)) {
+        localStorage.removeItem(AUTH_KEY);
+        window.dispatchEvent(new Event("auth-changed"));
+        return null;
+      }
+      return parsed;
     } catch {
       return null;
     }
+  },
+  getToken() {
+    const auth = this.getAuth();
+    return auth?.token || "";
   },
   getRole() {
     const auth = this.getAuth();
@@ -32,7 +63,21 @@ export default {
     return this.getRole() === "docgia";
   },
   setAuth(authData) {
-    localStorage.setItem(AUTH_KEY, JSON.stringify(authData));
+    // Giữ nguyên JWT token & expiresAt khi người dùng chỉ cập nhật thông tin hồ sơ cá nhân
+    let merged = { ...authData };
+    if (!merged.token) {
+      try {
+        const raw = localStorage.getItem(AUTH_KEY);
+        const current = raw ? JSON.parse(raw) : null;
+        if (current?.token && !this.isTokenExpired(current)) {
+          merged.token = current.token;
+          merged.expiresAt = current.expiresAt;
+        }
+      } catch {
+        // Bỏ qua nếu dữ liệu cũ lỗi định dạng
+      }
+    }
+    localStorage.setItem(AUTH_KEY, JSON.stringify(merged));
     window.dispatchEvent(new Event("auth-changed"));
   },
   logout() {

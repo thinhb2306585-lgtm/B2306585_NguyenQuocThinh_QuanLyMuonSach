@@ -1,4 +1,9 @@
 const { ObjectId } = require("mongodb");
+const {
+  hashPassword,
+  verifyPassword,
+  isBcryptHash,
+} = require("../utils/password.util");
 
 class DocGiaService {
   constructor(client) {
@@ -70,6 +75,7 @@ class DocGiaService {
     if (!docgia.Password) {
       docgia.Password = "123456";
     }
+    docgia.Password = await hashPassword(docgia.Password);
 
     const insertResult = await this.DocGia.insertOne(docgia);
     const created = await this.DocGia.findOne({ _id: insertResult.insertedId });
@@ -96,9 +102,40 @@ class DocGiaService {
   async login(identifier, password) {
     const doc = await this.DocGia.findOne({
       $or: [{ MaDocGia: identifier }, { DienThoai: identifier }],
-      Password: password,
     });
+    if (!doc) return null;
+
+    const ok = await verifyPassword(password, doc.Password);
+    if (!ok) return null;
+
+    // Tự động nâng cấp mật khẩu cũ chưa hash sang bcrypt
+    if (!isBcryptHash(doc.Password) && typeof this.DocGia.updateOne === "function") {
+      const hashed = await hashPassword(password);
+      await this.DocGia.updateOne({ _id: doc._id }, { $set: { Password: hashed } });
+    }
     return this.sanitize(doc);
+  }
+
+  async findByCodeAndPhone(maDocGia, dienThoai) {
+    return this.DocGia.findOne({
+      MaDocGia: String(maDocGia || "").trim(),
+      DienThoai: String(dienThoai || "").trim(),
+    });
+  }
+
+  async resetPassword(maDocGia, newPassword) {
+    const existing = await this.DocGia.findOne({
+      MaDocGia: String(maDocGia || "").trim(),
+    });
+    if (!existing) return null;
+
+    const hashed = await hashPassword(newPassword);
+    const result = await this.DocGia.findOneAndUpdate(
+      { _id: existing._id },
+      { $set: { Password: hashed } },
+      { returnDocument: "after" }
+    );
+    return this.sanitize(result.value || result);
   }
 
   async update(id, payload) {
@@ -107,6 +144,10 @@ class DocGiaService {
 
     const update = this.extractData(payload);
     delete update.MaDocGia; // Không cho đổi khóa chính
+
+    if (update.Password) {
+      update.Password = await hashPassword(update.Password);
+    }
 
     if (update.DienThoai && update.DienThoai !== existing.DienThoai) {
       const phoneExists = await this.DocGia.findOne({

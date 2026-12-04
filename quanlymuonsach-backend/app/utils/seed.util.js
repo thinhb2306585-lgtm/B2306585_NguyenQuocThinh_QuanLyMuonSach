@@ -1,3 +1,5 @@
+const { hashPassword } = require("./password.util");
+
 async function ensureSampleData(client, force = false) {
   const db = client.db();
   const sachCol = db.collection("SACH");
@@ -82,6 +84,9 @@ async function ensureSampleData(client, force = false) {
     },
   ]);
 
+  const defaultReaderPass = await hashPassword("123");
+  const adminPass = await hashPassword("admin");
+
   const docGiaCol = db.collection("DOCGIA");
   await docGiaCol.deleteMany({});
   await docGiaCol.insertMany([
@@ -93,7 +98,7 @@ async function ensureSampleData(client, force = false) {
       Phai: "Nam",
       DiaChi: "Ninh Kiều, Cần Thơ",
       DienThoai: "0901234567",
-      Password: "123",
+      Password: defaultReaderPass,
     },
     {
       MaDocGia: "DG002",
@@ -103,7 +108,7 @@ async function ensureSampleData(client, force = false) {
       Phai: "Nữ",
       DiaChi: "Bình Thủy, Cần Thơ",
       DienThoai: "0912345678",
-      Password: "123",
+      Password: defaultReaderPass,
     },
     {
       MaDocGia: "DG003",
@@ -113,7 +118,7 @@ async function ensureSampleData(client, force = false) {
       Phai: "Nam",
       DiaChi: "Cái Răng, Cần Thơ",
       DienThoai: "0987654321",
-      Password: "123",
+      Password: defaultReaderPass,
     },
   ]);
 
@@ -123,7 +128,7 @@ async function ensureSampleData(client, force = false) {
     {
       MSNV: "NV001",
       HoTenNV: "Phạm Minh Tuấn",
-      Password: "admin",
+      Password: adminPass,
       ChucVu: "Quản trị viên",
       DiaChi: "Quận Ninh Kiều, TP. Cần Thơ",
       SoDienThoai: "0962788899",
@@ -131,7 +136,7 @@ async function ensureSampleData(client, force = false) {
     {
       MSNV: "NV002",
       HoTenNV: "Lý Thu Thảo",
-      Password: "123",
+      Password: defaultReaderPass,
       ChucVu: "Thủ thư",
       DiaChi: "Quận Bình Thủy, TP. Cần Thơ",
       SoDienThoai: "0939112233",

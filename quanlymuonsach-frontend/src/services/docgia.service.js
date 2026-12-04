@@ -13,6 +13,12 @@ class DocGiaService {
   async login(credentials) {
     return (await this.api.post("/login", credentials)).data;
   }
+  async forgotPassword(payload) {
+    return (await this.api.post("/forgot-password", payload)).data;
+  }
+  async resetPassword(payload) {
+    return (await this.api.post("/reset-password", payload)).data;
+  }
   async deleteAll() {
     return (await this.api.delete("/")).data;
   }
