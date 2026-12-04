@@ -32,7 +32,7 @@
       <div class="container d-flex justify-content-center align-items-center flex-wrap small text-muted">
         <div>
           <i class="fas fa-book-open text-warning mr-1"></i>
-          <strong>Thư Viện Số</strong> — Hệ thống Quản lý Mượn Sách (CT449)
+          <strong>Thư Viện Số</strong> — Hệ thống Quản lý Mượn Sách
         </div>
       </div>
     </footer>
