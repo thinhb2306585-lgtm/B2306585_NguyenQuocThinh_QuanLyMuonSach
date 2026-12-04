@@ -1,0 +1,19 @@
+label {
+  display: block;
+  margin-top: 6px;
+  margin-bottom: 5px;
+  font-weight: 600;
+  font-size: 0.84rem;
+  color: #334155;
+}
+
+.form-group {
+  margin-bottom: 0.9rem;
+}
+
+.error-feedback {
+  color: #dc2626;
+  font-size: 0.82rem;
+  margin-top: 4px;
+  display: block;
+}
