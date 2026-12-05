@@ -99,7 +99,7 @@
             Hiện có <strong>{{ sachList.length }}</strong> đầu sách chọn lọc từ
             <strong>{{ nxbList.length }}</strong> nhà xuất bản uy tín.
             <span v-if="isDocGia">
-              Bạn đang có <strong>{{ activeBorrowCount }}</strong> phiếu mượn đang hoạt động.
+              Bạn đang có <strong>{{ activeBorrowCount }} / 3</strong> phiếu mượn đang hoạt động.
             </span>
             <span v-else>
               Đăng nhập bằng tài khoản Độc giả hoặc đăng ký thành viên mới để mượn sách ngay.
@@ -123,6 +123,28 @@
           </router-link>
         </div>
       </div>
+    </div>
+
+    <!-- Cảnh báo cho Độc giả khi có sách quá hạn hoặc đạt giới hạn mượn -->
+    <div
+      v-if="isDocGia && (myOverdueCount > 0 || activeBorrowCount >= 3)"
+      class="alert alert-warning d-flex align-items-center justify-content-between flex-wrap mb-4 shadow-sm"
+    >
+      <div class="small">
+        <i class="fas fa-exclamation-triangle mr-2"></i>
+        <span v-if="myOverdueCount > 0">
+          Bạn hiện có <strong>{{ myOverdueCount }} phiếu mượn quá hạn trả</strong>. Vui lòng trả sách quá hạn trước khi đăng ký mượn thêm.
+        </span>
+        <span v-else>
+          Bạn đã đạt giới hạn tối đa <strong>3 quyển</strong> đang mượn / chờ duyệt cùng lúc. Vui lòng trả bớt sách trước khi mượn thêm.
+        </span>
+      </div>
+      <router-link
+        :to="{ name: 'docgia.history' }"
+        class="btn btn-sm btn-outline-dark font-weight-bold mt-2 mt-md-0"
+      >
+        Xem lịch sử mượn
+      </router-link>
     </div>
 
     <!-- Thanh tìm kiếm & lọc NXB -->
@@ -572,6 +594,12 @@ export default {
     activeBorrowCount() {
       return this.muonSachList.filter(
         (m) => m.TrangThai === "Đang mượn" || m.TrangThai === "Chờ duyệt"
+      ).length;
+    },
+    myOverdueCount() {
+      const today = getLocalToday();
+      return this.muonSachList.filter(
+        (m) => m.TrangThai === "Đang mượn" && m.NgayTra && m.NgayTra < today
       ).length;
     },
     filteredBooks() {

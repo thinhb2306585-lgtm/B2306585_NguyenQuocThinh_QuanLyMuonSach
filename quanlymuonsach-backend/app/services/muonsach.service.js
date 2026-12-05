@@ -2,6 +2,7 @@ const { ObjectId } = require("mongodb");
 const { getLocalToday } = require("../utils/date.util");
 
 const VALID_STATUSES = ["Chờ duyệt", "Đang mượn", "Đã trả"];
+const MAX_ACTIVE_BORROWS = 3;
 
 class MuonSachService {
   constructor(client) {
@@ -32,6 +33,36 @@ class MuonSachService {
     }
     if (ngayTra && ngayTra < ngayMuon) {
       throw new Error("Ngày trả phải lớn hơn hoặc bằng ngày mượn!");
+    }
+  }
+
+  async checkBorrowEligibility(maDocGia, excludeId = null, checkLimit = true) {
+    const query = {
+      MaDocGia: maDocGia,
+      TrangThai: { $in: ["Chờ duyệt", "Đang mượn"] },
+    };
+    if (excludeId) {
+      query._id = { $ne: excludeId };
+    }
+    const cursor = await this.MuonSach.find(query);
+    const activeRecords = await cursor.toArray();
+    const today = getLocalToday();
+
+    // 1. Chặn mượn sách mới nếu độc giả đang có phiếu quá hạn chưa trả
+    const overdue = activeRecords.find(
+      (r) => r.TrangThai === "Đang mượn" && r.NgayTra && r.NgayTra < today
+    );
+    if (overdue) {
+      throw new Error(
+        `Độc giả ${maDocGia} hiện có phiếu mượn quá hạn trả (sách ${overdue.MaSach}, hạn trả ${overdue.NgayTra}). Vui lòng trả sách quá hạn trước khi mượn thêm!`
+      );
+    }
+
+    // 2. Giới hạn tối đa 3 quyển đang mượn / chờ duyệt cùng lúc
+    if (checkLimit && activeRecords.length >= MAX_ACTIVE_BORROWS) {
+      throw new Error(
+        `Độc giả ${maDocGia} đã đạt giới hạn tối đa ${MAX_ACTIVE_BORROWS} quyển đang mượn / chờ duyệt cùng lúc! Vui lòng trả bớt sách trước khi mượn thêm.`
+      );
     }
   }
 
@@ -96,6 +127,8 @@ class MuonSachService {
           `Độc giả ${record.MaDocGia} hiện đang mượn hoặc đã đăng ký mượn sách "${sach.TenSach}" chưa trả!`
         );
       }
+
+      await this.checkBorrowEligibility(record.MaDocGia);
 
       if (Number(sach.SoQuyen) <= 0) {
         throw new Error(`Sách "${sach.TenSach}" hiện đã hết quyển trong kho!`);
@@ -191,6 +224,17 @@ class MuonSachService {
         throw new Error(
           `Độc giả ${newMaDocGia} đã có phiếu mượn/chờ duyệt khác chưa trả cho sách "${targetBook.TenSach}"!`
         );
+      }
+
+      // Kiểm tra quá hạn & giới hạn lượt mượn khi kích hoạt lại phiếu hoặc duyệt mượn
+      const isActivating =
+        oldStatus === "Đã trả" || newMaDocGia !== existing.MaDocGia;
+      const isApproving =
+        oldStatus === "Chờ duyệt" && newStatus === "Đang mượn";
+      if (isActivating) {
+        await this.checkBorrowEligibility(newMaDocGia, existing._id, true);
+      } else if (isApproving) {
+        await this.checkBorrowEligibility(newMaDocGia, existing._id, false);
       }
     }
 
